@@ -3,7 +3,6 @@
 #include <unistd.h>
 
 #include <hyprland/src/Compositor.hpp>
-#include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/desktop/state/WindowQuery.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/config/ConfigManager.hpp>
@@ -55,12 +54,13 @@ static const SAppConfig* getAppConfig(const std::string& appClass) {
 }
 
 void hkNotifyMotion(CSeatManager* thisptr, uint32_t time_msec, const Vector2D& local) {
-    Vector2D           newCoords  = local;
-    auto               focusState = Desktop::focusState();
-    auto               window     = focusState->window();
-    auto               monitor    = focusState->monitor();
+    Vector2D   newCoords = local;
 
-    const auto         CONFIG = window && monitor ? getAppConfig(window->metadata().initialAppID()) : nullptr;
+    const auto SURF    = Desktop::View::CWLSurface::fromResource(thisptr->m_state.pointerFocus.lock());
+    const auto window  = SURF ? Desktop::View::CWindow::fromView(SURF->view()) : nullptr;
+    const auto monitor = window ? window->m_monitor.lock() : nullptr;
+
+    const auto CONFIG = window && monitor ? getAppConfig(window->metadata().initialAppID()) : nullptr;
 
     if (configValues.fixMouse->value() && CONFIG) {
         // fix the coords
