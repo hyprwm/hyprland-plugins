@@ -7,6 +7,7 @@ This repo houses official plugins for Hyprland.
  - csgo-vulkan-fix -> fixes custom resolutions on CS:GO with `-vulkan`
  - hyprbars -> adds title bars to windows
  - hyprfocus -> flashfocus for hyprland
+ - hyprmorph -> interactive 1:1 live window morphing into Home or card geometry
 
 ## Install
 > [!IMPORTANT]

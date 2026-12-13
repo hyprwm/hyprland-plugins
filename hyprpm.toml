@@ -92,3 +92,12 @@ build = [
     "make -C hyprfocus all",
 ]
 since_hyprland = 6066
+
+[hyprmorph]
+description = "Interactive 1:1 live window morphing for Hyprland"
+authors = ["Frantisek Balazsy"]
+output = "hyprmorph/hyprmorph.so"
+build = [
+    "make -C hyprmorph all",
+]
+since_hyprland = 7978

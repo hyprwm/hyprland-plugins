@@ -33,6 +33,7 @@
         csgo-vulkan-fix
         hyprbars
         hyprfocus
+        hyprmorph
         ;
     });
 
@@ -50,6 +51,7 @@
             csgo-vulkan-fix = callPackage ./csgo-vulkan-fix {};
             hyprbars = callPackage ./hyprbars {};
             hyprfocus = callPackage ./hyprfocus {};
+            hyprmorph = callPackage ./hyprmorph {};
           };
       };
     };
