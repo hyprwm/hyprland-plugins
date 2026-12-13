@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <lua.hpp>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -470,6 +471,48 @@ namespace {
         return IPC::Socket1::SResponse{"ok\n"};
     }
 
+    int luaBegin(lua_State* L) {
+        const std::string arg = (lua_gettop(L) >= 1 && lua_isstring(L, 1)) ? lua_tostring(L, 1) : "";
+        const auto        res = dispatchBegin(arg);
+        lua_pushboolean(L, res.success ? 1 : 0);
+        return 1;
+    }
+
+    int luaUpdate(lua_State* L) {
+        const double progress = lua_gettop(L) >= 1 ? lua_tonumber(L, 1) : 0.0;
+        const double dx       = lua_gettop(L) >= 2 ? lua_tonumber(L, 2) : 0.0;
+        const double dy       = lua_gettop(L) >= 3 ? lua_tonumber(L, 3) : 0.0;
+        if (!g_morph.active && !beginMorph(Desktop::focusState()->window())) {
+            lua_pushboolean(L, 0);
+            return 1;
+        }
+        updateMorph(progress, dx, dy);
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int luaFinish(lua_State* L) {
+        const std::string mode = (lua_gettop(L) >= 1 && lua_isstring(L, 1)) ? lua_tostring(L, 1) : "cancel";
+        if (mode == "home" || mode == "home-only") {
+            endMorphHome(mode == "home");
+        } else if (mode == "card" || mode == "card-only") {
+            std::optional<CBox> box;
+            if (lua_gettop(L) >= 5)
+                box = CBox{lua_tonumber(L, 2), lua_tonumber(L, 3), lua_tonumber(L, 4), lua_tonumber(L, 5)};
+            endMorphCard(box, mode == "card");
+        } else {
+            endMorphCancel();
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    int luaReset(lua_State* L) {
+        resetMorphImmediate();
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
     // --------------------------------------------------------- Optional Native Touch Edge
 
     void onTouchDown(ITouch::SDownEvent e, Event::SCallbackInfo& info) {
@@ -619,6 +662,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addDispatcherV2(PHANDLE, "hyprmorph:update", dispatchUpdate);
     HyprlandAPI::addDispatcherV2(PHANDLE, "hyprmorph:end", dispatchEnd);
     HyprlandAPI::addDispatcherV2(PHANDLE, "hyprmorph:reset", dispatchReset);
+    HyprlandAPI::addLuaFunction(PHANDLE, "hyprmorph", "begin", luaBegin);
+    HyprlandAPI::addLuaFunction(PHANDLE, "hyprmorph", "update", luaUpdate);
+    HyprlandAPI::addLuaFunction(PHANDLE, "hyprmorph", "finish", luaFinish);
+    HyprlandAPI::addLuaFunction(PHANDLE, "hyprmorph", "reset", luaReset);
     g_ctlCmd = HyprlandAPI::registerHyprCtlCommand(PHANDLE, IPC::Socket1::SCommand{
                                                                 .name    = "hyprmorph",
                                                                 .match   = IPC::Socket1::COMMAND_MATCH_PREFIX,

@@ -14,16 +14,16 @@ Interactive 1:1 live window morphing plugin for Hyprland.
   - `card [x y w h]` / `card-only [x y w h]` — morph into exact target card coordinates for seamless handoff to an external switcher shell, then restore cleanly.
 - **Optional standalone touch-edge mode:** Set `plugin:hyprmorph:touch_edge = true` to drive bottom-edge gestures directly inside Hyprland with zero IPC overhead.
 
-## Dispatchers & `hyprctl` Commands
+## Dispatchers, Lua API & `hyprctl` Commands
 
-Every action is exposed both as a `hyprctl hyprmorph` command (zero Lua quoting required) and as a keybind/Lua dispatcher:
+Every action is exposed via `hyprctl hyprmorph`, Hyprland's native Lua API (`hl.plugin.hyprmorph.*`), and keybind dispatchers:
 
-| `hyprctl` command | Dispatcher | Arguments | Description |
-|---|---|---|---|
-| `hyprctl hyprmorph begin` | `hyprmorph:begin` | `[address:0x...]` | Capture active (or addressed) window geometry and start live morphing. |
-| `hyprctl hyprmorph update` | `hyprmorph:update` | `<progress> [dx] [dy]` | Update live morph (`progress` in `0..1.5`, optional logical pixel offsets). |
-| `hyprctl hyprmorph end` | `hyprmorph:end` | `<cancel\|home\|home-only\|card\|card-only> [x y w h]` | Animate to cancel, Home, or target card rectangle. |
-| `hyprctl hyprmorph reset` | `hyprmorph:reset` | — | Immediately restore any morphed window to its layout geometry. |
+| `hyprctl` command | Lua API | Dispatcher | Arguments | Description |
+|---|---|---|---|---|
+| `hyprctl hyprmorph begin` | `hl.plugin.hyprmorph.begin([addr])` | `hyprmorph:begin` | `[address:0x...]` | Capture active (or addressed) window geometry and start live morphing. |
+| `hyprctl hyprmorph update` | `hl.plugin.hyprmorph.update(p, dx, dy)` | `hyprmorph:update` | `<progress> [dx] [dy]` | Update live morph (`progress` in `0..1.5`, optional logical pixel offsets). |
+| `hyprctl hyprmorph end` | `hl.plugin.hyprmorph.finish(mode[, x, y, w, h])` | `hyprmorph:end` | `<cancel\|home\|home-only\|card\|card-only> [x y w h]` | Animate to cancel, Home, or target card rectangle. |
+| `hyprctl hyprmorph reset` | `hl.plugin.hyprmorph.reset()` | `hyprmorph:reset` | — | Immediately restore any morphed window to its layout geometry. |
 
 ## Config
 
