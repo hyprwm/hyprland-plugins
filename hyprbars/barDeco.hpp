@@ -14,7 +14,7 @@
 #include "globals.hpp"
 
 #define private public
-#include <hyprland/src/managers/input/InputManager.hpp>
+#include <hyprland/src/input/InputManager.hpp>
 #undef private
 
 namespace Event {

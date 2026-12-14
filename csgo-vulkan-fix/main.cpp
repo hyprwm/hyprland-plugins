@@ -7,7 +7,7 @@
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/config/ConfigManager.hpp>
 #include <hyprland/src/xwayland/XSurface.hpp>
-#include <hyprland/src/managers/SeatManager.hpp>
+#include <hyprland/src/seat/SeatManager.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/config/values/types/BoolValue.hpp>
@@ -24,8 +24,8 @@ extern "C" {
 inline CFunctionHook* g_pMouseMotionHook     = nullptr;
 inline CFunctionHook* g_pSurfaceSizeHook     = nullptr;
 inline CFunctionHook* g_pWLSurfaceDamageHook = nullptr;
-typedef void (*origMotion)(CSeatManager*, uint32_t, const Vector2D&);
-typedef void (*origSurfaceSize)(CXWaylandSurface*, const CBox&);
+typedef void (*origMotion)(Seat::CSeatManager*, uint32_t, const Vector2D&);
+typedef void (*origSurfaceSize)(XWayland::CXWaylandSurface*, const CBox&);
 typedef CRegion (*origWLSurfaceDamage)(Desktop::View::CWLSurface*);
 
 static struct {
@@ -53,7 +53,7 @@ static const SAppConfig* getAppConfig(const std::string& appClass) {
     return nullptr;
 }
 
-void hkNotifyMotion(CSeatManager* thisptr, uint32_t time_msec, const Vector2D& local) {
+void hkNotifyMotion(Seat::CSeatManager* thisptr, uint32_t time_msec, const Vector2D& local) {
     Vector2D   newCoords = local;
 
     const auto SURF    = Desktop::View::CWLSurface::fromResource(thisptr->m_state.pointerFocus.lock());
@@ -71,7 +71,7 @@ void hkNotifyMotion(CSeatManager* thisptr, uint32_t time_msec, const Vector2D& l
     (*(origMotion)g_pMouseMotionHook->m_original)(thisptr, time_msec, newCoords);
 }
 
-void hkSetWindowSize(CXWaylandSurface* surface, const CBox& box) {
+void hkSetWindowSize(XWayland::CXWaylandSurface* surface, const CBox& box) {
     if (!surface) {
         (*(origSurfaceSize)g_pSurfaceSizeHook->m_original)(surface, box);
         return;
@@ -108,9 +108,9 @@ CRegion hkWLSurfaceDamage(Desktop::View::CWLSurface* thisptr) {
         if (CONFIG) {
             const auto PMONITOR = WINDOW->m_monitor.lock();
             if (PMONITOR)
-                g_pHyprRenderer->damageMonitor(PMONITOR);
+                Render::renderer()->damageMonitor(PMONITOR);
             else
-                g_pHyprRenderer->damageWindow(WINDOW);
+                Render::renderer()->damageWindow(WINDOW);
         }
     }
 

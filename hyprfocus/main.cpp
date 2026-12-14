@@ -13,8 +13,8 @@
 #include <hyprland/src/config/shared/animation/AnimationTree.hpp>
 #include <hyprland/src/helpers/AnimatedVariable.hpp>
 #include <hyprland/src/animation/AnimationManager.hpp>
-#include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
-#include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
+#include <hyprland/src/eventLoop/EventLoopManager.hpp>
+#include <hyprland/src/fullscreen/FullscreenController.hpp>
 #include <hyprland/src/layout/LayoutManager.hpp>
 #include <hyprland/src/config/ConfigManager.hpp>
 #include <hyprland/src/config/values/types/BoolValue.hpp>
@@ -101,7 +101,7 @@ static void onFocusChange(PHLWINDOW window, Desktop::eFocusReason reason) {
             w->alpha()[Desktop::View::WINDOW_ALPHA_ACTIVE]->setCallbackOnEnd(nullptr);
         });
     } else if (mode == "shrink") {
-        g_pEventLoopManager->doLater([w = PHLWINDOWREF{window}, PIN, POUT, PERCENT = configValues.shrinkPercentage->value()] {
+        EventLoop::mgr()->doLater([w = PHLWINDOWREF{window}, PIN, POUT, PERCENT = configValues.shrinkPercentage->value()] {
             if (!w)
                 return;
 
@@ -131,7 +131,7 @@ static void onFocusChange(PHLWINDOW window, Desktop::eFocusReason reason) {
             });
         });
     } else if (mode == "slide") {
-        g_pEventLoopManager->doLater([w = PHLWINDOWREF{window}, PIN, POUT, HEIGHT = configValues.slideHeight->value()] {
+        EventLoop::mgr()->doLater([w = PHLWINDOWREF{window}, PIN, POUT, HEIGHT = configValues.slideHeight->value()] {
             if (!w)
                 return;
 

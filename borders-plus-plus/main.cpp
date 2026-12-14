@@ -78,5 +78,5 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
-    g_pHyprRenderer->context().m_pass.removeAllOfType("CBorderPPPassElement");
+    Render::renderer()->context().m_pass.removeAllOfType("CBorderPPPassElement");
 }
