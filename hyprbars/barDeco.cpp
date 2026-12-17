@@ -10,9 +10,9 @@
 #include <hyprland/src/desktop/view/LayerSurface.hpp>
 #include <hyprland/src/helpers/MiscFunctions.hpp>
 #include <hyprland/src/keybinds/Manager.hpp>
-#include <hyprland/src/managers/SeatManager.hpp>
-#include <hyprland/src/managers/input/InputManager.hpp>
-#include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
+#include <hyprland/src/seat/SeatManager.hpp>
+#include <hyprland/src/input/InputManager.hpp>
+#include <hyprland/src/fullscreen/FullscreenController.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/config/ConfigManager.hpp>
 #include <hyprland/src/config/shared/animation/AnimationTree.hpp>
@@ -90,10 +90,10 @@ bool CHyprBar::inputIsValid() {
     if (!g_pGlobalState->config.enabled->value() || m_hidden)
         return false;
 
-    if (g_pSeatManager->m_seatGrab && !g_pSeatManager->m_seatGrab->accepts(m_pWindow->wlSurface()->resource()))
+    if (Seat::mgr()->m_seatGrab && !Seat::mgr()->m_seatGrab->accepts(m_pWindow->wlSurface()->resource()))
         return false;
 
-    const auto MOUSE    = g_pInputManager->getMouseCoordsInternal();
+    const auto MOUSE    = Input::mgr()->getMouseCoordsInternal();
     auto       PMONITOR = Desktop::focusState()->monitor();
 
     if (!PMONITOR)
@@ -191,7 +191,7 @@ void CHyprBar::onTouchMove(Event::SCallbackInfo& info, ITouch::SMotionEvent e) {
         // Pin it so you can change workspaces while dragging a window
         (void)Config::Actions::pinWindow(Config::Actions::eTogglableAction::TOGGLE_ACTION_ENABLE, m_pWindow.lock());
 
-        g_layoutManager->beginDragTarget(m_pWindow.lock()->layoutTarget(), MBIND_MOVE);
+        Layout::mgr()->beginDragTarget(m_pWindow.lock()->layoutTarget(), MBIND_MOVE);
         m_bDraggingThis = true;
     }
 }
@@ -236,7 +236,7 @@ void CHyprBar::handleDownEvent(Event::SCallbackInfo& info, std::optional<ITouch:
         if (m_bDraggingThis) {
             if (m_bTouchEv)
                 (void)Config::Actions::floatWindow(Config::Actions::eTogglableAction::TOGGLE_ACTION_DISABLE);
-            g_layoutManager->endDragTarget();
+            Layout::mgr()->endDragTarget();
             LOG(Log::DEBUG, "[hyprbars] Dragging ended on {:x}", (uintptr_t)PWINDOW.get());
         }
 
@@ -290,7 +290,7 @@ bool CHyprBar::startTopEdgeResize(Event::SCallbackInfo& info, PHLWINDOW window, 
         Desktop::focusState()->fullWindowFocus(window, Desktop::FOCUS_REASON_CLICK);
     Desktop::windowState()->raise(window);
 
-    g_layoutManager->beginDragTarget(window->layoutTarget(), MBIND_RESIZE);
+    Layout::mgr()->beginDragTarget(window->layoutTarget(), MBIND_RESIZE);
 
     // The press never reaches Hyprland, so neither does the release: the up
     // handler ends the resize the way it ends a titlebar drag.
@@ -312,7 +312,7 @@ void CHyprBar::handleUpEvent(Event::SCallbackInfo& info) {
     m_bCancelledDown = false;
 
     if (m_bDraggingThis) {
-        g_layoutManager->endDragTarget();
+        Layout::mgr()->endDragTarget();
         m_bDraggingThis = false;
         if (m_bTouchEv)
             (void)Config::Actions::floatWindow(Config::Actions::eTogglableAction::TOGGLE_ACTION_DISABLE);
@@ -326,7 +326,7 @@ void CHyprBar::handleUpEvent(Event::SCallbackInfo& info) {
 }
 
 void CHyprBar::handleMovement() {
-    g_layoutManager->beginDragTarget(m_pWindow.lock()->layoutTarget(), MBIND_MOVE);
+    Layout::mgr()->beginDragTarget(m_pWindow.lock()->layoutTarget(), MBIND_MOVE);
     m_bDraggingThis = true;
     LOG(Log::DEBUG, "[hyprbars] Dragging initiated on {:x}", (uintptr_t)m_pWindow.lock().get());
     return;
@@ -377,7 +377,7 @@ void CHyprBar::renderBarTitle(const Vector2D& bufferSize, const float scale) {
     }
 
     const CHyprColor COLOR = m_bForcedTitleColor.value_or(configColor(COLORVAL));
-    m_pTextTex             = g_pHyprRenderer->renderText(m_szLastTitle, COLOR, scaledSize, false, FONT, maxWidth, WEIGHT.m_value);
+    m_pTextTex             = Render::renderer()->renderText(m_szLastTitle, COLOR, scaledSize, false, FONT, maxWidth, WEIGHT.m_value);
 }
 
 size_t CHyprBar::getVisibleButtonCount(Config::INTEGER barButtonPadding, Config::INTEGER barPadding, const Vector2D& bufferSize, const float scale) {
@@ -429,7 +429,7 @@ void CHyprBar::renderBarButtons(Render::CRenderContext& ctx, CBox* barBox, const
                           scaledButtonSize};
         buttonBox.round();
 
-        g_pHyprOpenGL->renderRect(ctx, buttonBox, color, {.round = sc<int>(std::round(scaledButtonSize / 2.0)), .roundingPower = 2.F});
+        gl()->renderRect(ctx, buttonBox, color, {.round = sc<int>(std::round(scaledButtonSize / 2.0)), .roundingPower = 2.F});
 
         offset += scaledButtonsPad + scaledButtonSize;
     }
@@ -470,7 +470,7 @@ void CHyprBar::renderBarButtonsText(Render::CRenderContext& ctx, CBox* barBox, c
             auto fgcol = button.userfg ? button.fgcol : (button.bgcol.r + button.bgcol.g + button.bgcol.b < 1) ? CHyprColor(0xFFFFFFFF) : CHyprColor(0xFF000000);
 
             button.iconTex =
-                g_pHyprRenderer->renderText(button.icon, fgcol, std::round(button.size * 0.62 * scale), false, g_pGlobalState->config.barTextFont->value(), scaledButtonSize);
+                Render::renderer()->renderText(button.icon, fgcol, std::round(button.size * 0.62 * scale), false, g_pGlobalState->config.barTextFont->value(), scaledButtonSize);
             button.m_fIconScale = scale;
         }
 
@@ -483,7 +483,7 @@ void CHyprBar::renderBarButtonsText(Render::CRenderContext& ctx, CBox* barBox, c
         pos.round(); // snap to whole pixels, otherwise the icon is sampled at a half-pixel offset and blurs
 
         if (!ICONONHOVER || (ICONONHOVER && m_iButtonHoverState > 0))
-            g_pHyprOpenGL->renderTexture(ctx, button.iconTex, pos, {.a = a});
+            gl()->renderTexture(ctx, button.iconTex, pos, {.a = a});
         offset += scaledButtonsPad + scaledButtonSize;
 
         bool currentBit = (m_iButtonHoverState & (1 << i)) != 0;
@@ -500,7 +500,7 @@ void CHyprBar::draw(Render::CRenderContext& ctx, PHLMONITOR monitor, const float
 
     if (m_bLastEnabledState != ENABLED) {
         m_bLastEnabledState = ENABLED;
-        g_pDecorationPositioner->repositionDeco(this);
+        Render::decorationPositioner()->repositionDeco(this);
     }
 
     if (m_hidden || !validMapped(m_pWindow) || !ENABLED)
@@ -573,7 +573,7 @@ void CHyprBar::renderPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
     if (titleBarBox.w < 1 || titleBarBox.h < 1)
         return;
 
-    g_pHyprOpenGL->scissor(ctx, titleBarBox);
+    gl()->scissor(ctx, titleBarBox);
 
     if (ROUNDING.isRounded()) {
         // the +1 is a shit garbage temp fix until renderRect supports an alpha matte
@@ -590,7 +590,7 @@ void CHyprBar::renderPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
         glClearStencil(0);
         glClear(GL_STENCIL_BUFFER_BIT);
 
-        g_pHyprOpenGL->setCapStatus(GL_STENCIL_TEST, true);
+        gl()->setCapStatus(GL_STENCIL_TEST, true);
 
         glStencilFunc(GL_ALWAYS, 1, -1);
         glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
@@ -598,7 +598,7 @@ void CHyprBar::renderPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
         glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
 
         windowBox.translate(WORKSPACEOFFSET).scale(pMonitor->m_scale).round();
-        g_pHyprOpenGL->renderRect(ctx, windowBox, CHyprColor(0, 0, 0, 0),
+        gl()->renderRect(ctx, windowBox, CHyprColor(0, 0, 0, 0),
                                   CHyprOpenGLImpl::SRectRenderData{.round = scaledRounding, .roundingPower = m_pWindow->presentation().roundingPower()});
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 
@@ -607,10 +607,10 @@ void CHyprBar::renderPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
     }
 
     if (SHOULDBLUR)
-        g_pHyprOpenGL->renderRect(ctx, titleBarBox, color,
+        gl()->renderRect(ctx, titleBarBox, color,
                                   CHyprOpenGLImpl::SRectRenderData{.round = scaledRounding, .roundingPower = m_pWindow->presentation().roundingPower(), .blur = true, .blurA = a});
     else
-        g_pHyprOpenGL->renderRect(ctx, titleBarBox, color, CHyprOpenGLImpl::SRectRenderData{.round = scaledRounding, .roundingPower = m_pWindow->presentation().roundingPower()});
+        gl()->renderRect(ctx, titleBarBox, color, CHyprOpenGLImpl::SRectRenderData{.round = scaledRounding, .roundingPower = m_pWindow->presentation().roundingPower()});
 
     // render title
     const int  SCALEDTEXTSIZE = std::round(g_pGlobalState->config.barTextSize->value() * pMonitor->m_scale);
@@ -626,7 +626,7 @@ void CHyprBar::renderPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
         // cleanup stencil
         glClearStencil(0);
         glClear(GL_STENCIL_BUFFER_BIT);
-        g_pHyprOpenGL->setCapStatus(GL_STENCIL_TEST, false);
+        gl()->setCapStatus(GL_STENCIL_TEST, false);
         glStencilMask(-1);
         glStencilFunc(GL_ALWAYS, 1, 0xFF);
     }
@@ -650,13 +650,13 @@ void CHyprBar::renderPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, cons
         const auto yOffset           = std::round((BARBUF.y - m_pTextTex->m_size.y) / 2.0);
         CBox       titleBox          = {textBox.x + xOffset, textBox.y + yOffset, m_pTextTex->m_size.x, m_pTextTex->m_size.y};
 
-        g_pHyprOpenGL->renderTexture(ctx, m_pTextTex, titleBox, {.a = a});
+        gl()->renderTexture(ctx, m_pTextTex, titleBox, {.a = a});
     }
 
     renderBarButtons(ctx, &textBox, pMonitor->m_scale, a);
     m_bButtonsDirty = false;
 
-    g_pHyprOpenGL->scissor(ctx, nullptr);
+    gl()->scissor(ctx, nullptr);
 
     renderBarButtonsText(ctx, &textBox, pMonitor->m_scale, a);
 
@@ -683,16 +683,16 @@ void CHyprBar::onConfigReloaded() {
     m_bTitleColorChanged = true;
     m_pTextTex           = nullptr;
 
-    g_pDecorationPositioner->repositionDeco(this);
+    Render::decorationPositioner()->repositionDeco(this);
     damageEntire();
 }
 
 void CHyprBar::damageEntire() {
-    g_pHyprRenderer->damageBox(assignedBoxGlobal());
+    Render::renderer()->damageBox(assignedBoxGlobal());
 }
 
 Vector2D CHyprBar::cursorRelativeToBar() {
-    return g_pInputManager->getMouseCoordsInternal() - assignedBoxGlobal().pos();
+    return Input::mgr()->getMouseCoordsInternal() - assignedBoxGlobal().pos();
 }
 
 eDecorationLayer CHyprBar::getDecorationLayer() {
@@ -708,7 +708,7 @@ CBox CHyprBar::assignedBoxGlobal() {
         return {};
 
     CBox box = m_bAssignedBox;
-    box.translate(g_pDecorationPositioner->getEdgeDefinedPoint(DECORATION_EDGE_TOP, m_pWindow.lock()));
+    box.translate(Render::decorationPositioner()->getEdgeDefinedPoint(DECORATION_EDGE_TOP, m_pWindow.lock()));
 
     const auto PWORKSPACE      = m_pWindow->m_workspace;
     const auto WORKSPACEOFFSET = PWORKSPACE && !(m_pWindow->m_state & Desktop::View::WINDOW_STATE_PINNED) ? PWORKSPACE->m_renderOffset->value() : Vector2D();
@@ -751,7 +751,7 @@ void CHyprBar::updateRules() {
     }
 
     if (prevHidden != m_hidden)
-        g_pDecorationPositioner->repositionDeco(this);
+        Render::decorationPositioner()->repositionDeco(this);
     if (prevForcedTitleColor != m_bForcedTitleColor)
         m_bTitleColorChanged = true;
 }

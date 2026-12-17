@@ -6,6 +6,7 @@
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
 #include <hyprland/src/helpers/math/CornerRadii.hpp>
+#include <hyprland/src/render/OpenGL.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprutils/memory/Casts.hpp>
 using namespace Hyprutils::Memory;
@@ -80,7 +81,7 @@ void CBordersPlusPlus::draw(Render::CRenderContext& ctx, PHLMONITOR pMonitor, fl
     CBorderPPPassElement::SBorderPPData data;
     data.deco = this;
 
-    g_pHyprRenderer->addPassElement(ctx, makeUnique<CBorderPPPassElement>(data));
+    Render::renderer()->addPassElement(ctx, makeUnique<CBorderPPPassElement>(data));
 }
 
 void CBordersPlusPlus::drawPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor, const float& a) {
@@ -107,7 +108,7 @@ void CBordersPlusPlus::drawPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor
     const auto ORIGINALROUND = rounding;
 
     CBox       fullBox = m_bAssignedGeometry;
-    fullBox.translate(g_pDecorationPositioner->getEdgeDefinedPoint(DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP, m_pWindow.lock()));
+    fullBox.translate(Render::decorationPositioner()->getEdgeDefinedPoint(DECORATION_EDGE_BOTTOM | DECORATION_EDGE_LEFT | DECORATION_EDGE_RIGHT | DECORATION_EDGE_TOP, m_pWindow.lock()));
 
     fullBox.translate(PWINDOW->presentation().floatingOffset() - pMonitor->m_position + WORKSPACEOFFSET);
 
@@ -138,9 +139,9 @@ void CBordersPlusPlus::drawPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor
         if (fullBox.width < 1 || fullBox.height < 1)
             break;
 
-        g_pHyprOpenGL->scissor(ctx, nullptr);
+        gl()->scissor(ctx, nullptr);
 
-        g_pHyprOpenGL->renderBorder(ctx, fullBox, Config::CGradientValueData(CHyprColor{static_cast<uint64_t>(vars.borderColors[i]->value())}),
+        gl()->renderBorder(ctx, fullBox, Config::CGradientValueData(CHyprColor{static_cast<uint64_t>(vars.borderColors[i]->value())}),
                                     CHyprOpenGLImpl::SBorderRenderData{.round         = NATURALROUND ? ORIGINALROUND : rounding,
                                                                        .roundingPower = ROUNDINGPOWER,
                                                                        .borderSize    = THISBORDERSIZE,
@@ -154,7 +155,7 @@ void CBordersPlusPlus::drawPass(Render::CRenderContext& ctx, PHLMONITOR pMonitor
 
     if (fullThickness != m_fLastThickness) {
         m_fLastThickness = fullThickness;
-        g_pDecorationPositioner->repositionDeco(this);
+        Render::decorationPositioner()->repositionDeco(this);
     }
 }
 
@@ -171,5 +172,5 @@ void CBordersPlusPlus::updateWindow(PHLWINDOW pWindow) {
 
 void CBordersPlusPlus::damageEntire() {
     CBox dm = m_bLastRelativeBox.copy().translate(m_lastWindowPos).expand(2);
-    g_pHyprRenderer->damageBox(dm);
+    Render::renderer()->damageBox(dm);
 }
