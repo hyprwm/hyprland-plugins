@@ -56,7 +56,7 @@ static const SAppConfig* getAppConfig(const std::string& appClass) {
 void hkNotifyMotion(Seat::CSeatManager* thisptr, uint32_t time_msec, const Vector2D& local) {
     Vector2D   newCoords = local;
 
-    const auto SURF    = Desktop::View::CWLSurface::fromResource(thisptr->m_state.pointerFocus.lock());
+    const auto SURF    = Desktop::View::CWLSurface::fromResource(thisptr->state().pointerFocus.lock());
     const auto window  = SURF ? Desktop::View::CWindow::fromView(SURF->view()) : nullptr;
     const auto monitor = window ? window->m_monitor.lock() : nullptr;
 

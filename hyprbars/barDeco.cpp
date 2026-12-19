@@ -103,7 +103,7 @@ bool CHyprBar::inputIsValid() {
 
     const auto              WINDOWATCURSOR = hitTester.windowAt(MOUSE, Desktop::View::RESERVED_EXTENTS | Desktop::View::INPUT_EXTENTS | Desktop::View::ALLOW_FLOATING);
 
-    auto                    focusState = Desktop::focusState();
+    auto&                   focusState = Desktop::focusState();
     auto                    window     = focusState->window();
 
     // The focused window's bar can sit under another window, and a press there
