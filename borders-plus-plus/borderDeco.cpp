@@ -6,6 +6,7 @@
 #include <hyprland/src/desktop/view/window/Window.hpp>
 #include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
 #include <hyprland/src/helpers/math/CornerRadii.hpp>
+#include <hyprland/src/output/Damage.hpp>
 #include <hyprland/src/render/OpenGL.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprutils/memory/Casts.hpp>
@@ -172,5 +173,5 @@ void CBordersPlusPlus::updateWindow(PHLWINDOW pWindow) {
 
 void CBordersPlusPlus::damageEntire() {
     CBox dm = m_bLastRelativeBox.copy().translate(m_lastWindowPos).expand(2);
-    Render::renderer()->damageBox(dm);
+    Monitor::Damage::box(dm);
 }

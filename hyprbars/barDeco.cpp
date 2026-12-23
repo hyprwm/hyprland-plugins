@@ -1,6 +1,7 @@
 #include "barDeco.hpp"
 
 #include <hyprland/src/Compositor.hpp>
+#include <hyprland/src/actions/Actions.hpp>
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/desktop/state/WindowState.hpp>
 #include <hyprland/src/desktop/state/LayerState.hpp>
@@ -13,12 +14,12 @@
 #include <hyprland/src/seat/SeatManager.hpp>
 #include <hyprland/src/input/InputManager.hpp>
 #include <hyprland/src/fullscreen/FullscreenController.hpp>
+#include <hyprland/src/output/Damage.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/config/ConfigManager.hpp>
 #include <hyprland/src/config/shared/animation/AnimationTree.hpp>
 #include <hyprland/src/config/shared/parserUtils/ParserUtils.hpp>
 #include <hyprland/src/config/supplementary/executor/Executor.hpp>
-#include <hyprland/src/config/shared/actions/ConfigActions.hpp>
 #include <hyprland/src/animation/AnimationManager.hpp>
 #include <hyprland/src/protocols/LayerShell.hpp>
 #include <hyprland/src/event/EventBus.hpp>
@@ -187,9 +188,9 @@ void CHyprBar::onTouchMove(Event::SCallbackInfo& info, ITouch::SMotionEvent e) {
 
     if (!m_bDraggingThis) {
         // Initial setup for dragging a window.
-        (void)Config::Actions::floatWindow(Config::Actions::eTogglableAction::TOGGLE_ACTION_ENABLE, m_pWindow.lock());
+        (void)Actions::floatWindow(Actions::eTogglableAction::TOGGLE_ACTION_ENABLE, m_pWindow.lock());
         // Pin it so you can change workspaces while dragging a window
-        (void)Config::Actions::pinWindow(Config::Actions::eTogglableAction::TOGGLE_ACTION_ENABLE, m_pWindow.lock());
+        (void)Actions::pinWindow(Actions::eTogglableAction::TOGGLE_ACTION_ENABLE, m_pWindow.lock());
 
         Layout::mgr()->beginDragTarget(m_pWindow.lock()->layoutTarget(), MBIND_MOVE);
         m_bDraggingThis = true;
@@ -235,7 +236,7 @@ void CHyprBar::handleDownEvent(Event::SCallbackInfo& info, std::optional<ITouch:
 
         if (m_bDraggingThis) {
             if (m_bTouchEv)
-                (void)Config::Actions::floatWindow(Config::Actions::eTogglableAction::TOGGLE_ACTION_DISABLE);
+                (void)Actions::floatWindow(Actions::eTogglableAction::TOGGLE_ACTION_DISABLE);
             Layout::mgr()->endDragTarget();
             LOG(Log::DEBUG, "[hyprbars] Dragging ended on {:x}", (uintptr_t)PWINDOW.get());
         }
@@ -315,7 +316,7 @@ void CHyprBar::handleUpEvent(Event::SCallbackInfo& info) {
         Layout::mgr()->endDragTarget();
         m_bDraggingThis = false;
         if (m_bTouchEv)
-            (void)Config::Actions::floatWindow(Config::Actions::eTogglableAction::TOGGLE_ACTION_DISABLE);
+            (void)Actions::floatWindow(Actions::eTogglableAction::TOGGLE_ACTION_DISABLE);
 
         LOG(Log::DEBUG, "[hyprbars] Dragging ended on {:x}", (uintptr_t)m_pWindow.lock().get());
     }
@@ -688,7 +689,7 @@ void CHyprBar::onConfigReloaded() {
 }
 
 void CHyprBar::damageEntire() {
-    Render::renderer()->damageBox(assignedBoxGlobal());
+    Monitor::Damage::box(assignedBoxGlobal());
 }
 
 Vector2D CHyprBar::cursorRelativeToBar() {
