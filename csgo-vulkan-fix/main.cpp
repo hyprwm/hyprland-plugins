@@ -8,6 +8,7 @@
 #include <hyprland/src/config/ConfigManager.hpp>
 #include <hyprland/src/xwayland/XSurface.hpp>
 #include <hyprland/src/seat/SeatManager.hpp>
+#include <hyprland/src/output/Damage.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/config/values/types/BoolValue.hpp>
@@ -108,9 +109,9 @@ CRegion hkWLSurfaceDamage(Desktop::View::CWLSurface* thisptr) {
         if (CONFIG) {
             const auto PMONITOR = WINDOW->m_monitor.lock();
             if (PMONITOR)
-                Render::renderer()->damageMonitor(PMONITOR);
+                Monitor::Damage::monitor(PMONITOR);
             else
-                Render::renderer()->damageWindow(WINDOW);
+                Monitor::Damage::window(WINDOW);
         }
     }
 
